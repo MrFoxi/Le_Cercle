@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0806">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Joyeux Noël</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='24' width='44' height='34' rx='3' fill='%23123d2e'/%3E%3Crect x='6' y='16' width='52' height='12' rx='3' fill='%23185440'/%3E%3Crect x='28' y='16' width='8' height='42' fill='%23c9a24a'/%3E%3Cpath d='M32 16c-8-12-18-6-12 0M32 16c8-12 18-6 12 0' stroke='%23c9a24a' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+  <script type="module" src="main.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0806; color: #f6ead2; font-family: 'Cormorant Garamond', Georgia, serif; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    /* les indications : une ligne manuscrite, douce, en bas de l'écran */
+    #indice { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(80vw, 900px); text-align: center; font-size: clamp(1.15rem, 2.6vw, 1.7rem); font-style: italic; text-shadow: 0 1px 4px rgba(0,0,0,.9), 0 0 18px rgba(0,0,0,.6); opacity: 0; transition: opacity .6s; pointer-events: none; }
+    #indice.on { opacity: .95; }
+    /* deux petites commandes, discrètes, dans les coins */
+    .coin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 48px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 24px; background: rgba(20, 12, 8, .38); color: #f6ead2; font: italic 1.15rem 'Cormorant Garamond', Georgia, serif; backdrop-filter: blur(3px); }
+    #retour { left: max(14px, env(safe-area-inset-left)); opacity: 0; pointer-events: none; transition: opacity .5s; }
+    #retour.on { opacity: 1; pointer-events: auto; }
+    #son { right: max(14px, env(safe-area-inset-right)); font-size: 1.3rem; font-style: normal; }
+    #son.coupe { opacity: .55; text-decoration: line-through; }
+    /* l'arrivée : la neige qui tombe, le titre, l'invitation à toucher */
+    #intro { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; background: radial-gradient(ellipse at 50% 60%, rgba(60, 30, 14, .55), rgba(8, 6, 5, .96) 70%); transition: opacity 1.8s ease; cursor: pointer; }
+    #intro.parti { opacity: 0; pointer-events: none; }
+    #intro h1 { margin: 0; font: 400 clamp(3.6rem, 11vw, 7.5rem)/1 'Great Vibes', cursive; color: #f3d48e; text-shadow: 0 0 30px rgba(255, 190, 90, .45); animation: monte 2.2s ease both; }
+    #intro p { margin: 0; font-size: clamp(1.1rem, 2.6vw, 1.6rem); font-style: italic; opacity: .85; animation: monte 2.2s .6s ease both; }
+    #intro strong { margin-top: 26px; font-weight: 400; font-size: clamp(1rem, 2.2vw, 1.3rem); letter-spacing: .08em; opacity: 0; transition: opacity .8s; }
+    #intro.pret strong { opacity: .9; animation: battre 2.4s ease-in-out infinite; }
+    #neige { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+    @keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes battre { 50% { opacity: .45; } }
+    /* la tablette doit être tenue en paysage */
+    #tourner { position: fixed; inset: 0; display: none; place-content: center; text-align: center; padding: 24px; background: #0b0806; font-size: 1.5rem; font-style: italic; z-index: 9; }
+    @media (orientation: portrait) { #tourner { display: grid; } }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="indice" aria-live="polite"></div>
+  <button id="retour" class="coin">← Les autres cadeaux</button>
+  <button id="son" class="coin" aria-label="Couper ou remettre le son">♪</button>
+  <section id="intro"><canvas id="neige"></canvas><h1>Joyeux Noël</h1><p>Quelques surprises vous attendent au coin du feu…</p><strong id="pret">La pièce s’illumine…</strong></section>
+  <div id="tourner">Tourne la tablette à l’horizontale ✦</div>
+  <script>
+    // la neige de l'arrivée, avant même que la pièce soit prête
+    (() => { const c = document.getElementById('neige'), x = c.getContext('2d'), F = Array.from({ length: 140 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 2.5, Math.random() * 6]);
+      const vie = t => { if (document.getElementById('intro').classList.contains('parti')) return; c.width = innerWidth; c.height = innerHeight; x.fillStyle = 'rgba(255,250,240,.8)'; for (const f of F) { f[1] = (f[1] + f[2] * 0.0006) % 1; const px = (f[0] + Math.sin(t / 1600 + f[3]) * 0.02) * c.width, py = f[1] * c.height; x.globalAlpha = 0.3 + f[2] / 4; x.beginPath(); x.arc(px, py, f[2], 0, 7); x.fill(); } requestAnimationFrame(vie); }; requestAnimationFrame(vie); })();
+  </script>
+</body>
+</html>
