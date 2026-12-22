@@ -1,4 +1,4 @@
-// NOËL — le son : la musique (un fichier, voir plus bas) ; le feu qui crépite ; le papier qui se froisse et se déchire sous
+// NOËL — le son : la musique (un fichier, voir plus bas) ; le papier qui se froisse et se déchire sous
 // le doigt ; le ruban ; le carillon de la révélation.
 // Les instruments sont ceux des Eaux de Monet, calculés note par note (aucun fichier son).
 import { SR } from '/monet/instruments.js';
@@ -22,7 +22,6 @@ function salle() { const n = ctx.sampleRate * 1.8, b = ctx.createBuffer(2, n, ct
 function souffle(t, d, v, f0, f1, q = 1, type = 'bandpass', dest = sortie) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.01, d * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 2); s.stop(t + d + 0.05); }
 function ping(t, f, d, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(sortie); o.start(t); o.stop(t + d + 0.05); }
 
-let crepite = 0;
 export const sons = {
   get coupe() { return coupe; },
   // le premier toucher : le navigateur permet enfin le son
@@ -32,14 +31,11 @@ export const sons = {
     const ec = salle(), retour = ctx.createGain(); retour.gain.value = 0.35; ec.connect(retour); retour.connect(sortie);
     musiqueBus = ctx.createGain(); musiqueBus.gain.value = 0.5; musiqueBus.connect(sortie); musiqueBus.connect(ec);
     const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; bruit = nb;
-    // le feu : un souffle sourd en continu
-    const f = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), fg = ctx.createGain(); f.buffer = bruit; f.loop = true; fl.type = 'lowpass'; fl.frequency.value = 420; fg.gain.value = 0.05; f.connect(fl); fl.connect(fg); fg.connect(sortie); f.start();
     ok = true; musique?.play().then(() => monter(0.55)).catch(() => { /* pas de fichier, ou le navigateur refuse : les bruitages suffisent */ }); if (musique) musique.muted = coupe;
   },
   basculer() { coupe = !coupe; try { localStorage.setItem('noel-son', coupe ? '0' : '1'); } catch { /* stockage bloqué */ } if (ok) sortie.gain.setTargetAtTime(coupe ? 0 : 0.9, ctx.currentTime, 0.15); if (musique) musique.muted = coupe; return !coupe; },
   maj(dt) {
     if (!ok) return; const t = ctx.currentTime;
-    if ((crepite -= dt) <= 0) { crepite = rnd(0.05, 0.5); souffle(t, rnd(0.01, 0.04), rnd(0.02, 0.09), rnd(1500, 4000), rnd(800, 2000), 3); } // les bûches qui crépitent
   },
   // le papier froissé : des grains de bruit, d'autant plus serrés que le doigt va vite
   froisse(vitesse, dt) { if (!ok) return; const n = Math.min(6, vitesse * dt * 60); for (let k = 0; k < n; k++) if (Math.random() < 0.5) souffle(ctx.currentTime + Math.random() * dt, rnd(0.015, 0.05), rnd(0.02, 0.07), rnd(2500, 6000), rnd(1500, 3500), 0.9, 'bandpass'); },
