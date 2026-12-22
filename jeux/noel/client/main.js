@@ -17,7 +17,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.0
 const VUE = { pos: new THREE.Vector3(0, 1.08, 2.05), cible: new THREE.Vector3(0, 0.32, 0.05) }, INTRO = { pos: new THREE.Vector3(0, 0.72, -1.25), cible: new THREE.Vector3(0, 0.5, -2.55) };
 camera.position.copy(INTRO.pos); camera.lookAt(INTRO.cible);
 preparer(); // les notes de musique se calculent pendant le chargement
-await Promise.all(['64px "Great Vibes"', '40px "Cormorant Garamond"', 'italic 40px "Cormorant Garamond"', '600 40px "Cormorant Garamond"'].map(f => document.fonts.load(f).catch(() => {})));
+await Promise.all(['64px "Great Vibes"', '40px "Cormorant Garamond"', 'italic 40px "Cormorant Garamond"', '600 40px "Cormorant Garamond"', '42px "Dancing Script"'].map(f => document.fonts.load(f).catch(() => {})));
 const piece = creerPiece(scene, renderer, qualite), chute = creerChute();
 
 // les paquets sur le tapis, bien espacés pour le doigt

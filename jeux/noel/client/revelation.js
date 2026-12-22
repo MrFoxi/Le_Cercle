@@ -14,7 +14,7 @@ async function image(c) {
 export async function preparerRevelation(c, paquet) {
   const objet = creerObjet(c); objet.visible = false; paquet.interieur.add(objet);
   const im = await image(c), photo = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.285), new THREE.MeshStandardMaterial({ map: T.polaroid(c, im), roughness: 0.6, side: THREE.DoubleSide }));
-  const carte = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.367), new THREE.MeshStandardMaterial({ map: T.carte(c), roughness: 0.75, side: THREE.DoubleSide }));
+  const carte = new THREE.Mesh(c.lettre ? new THREE.PlaneGeometry(0.3, 0.42) : new THREE.PlaneGeometry(0.3, 0.367), new THREE.MeshStandardMaterial({ map: c.lettre ? T.lettre(c) : T.carte(c), roughness: 0.75, side: THREE.DoubleSide, transparent: !!c.lettre, alphaTest: 0.5 }));
   photo.castShadow = carte.castShadow = true; photo.visible = carte.visible = false; photo.userData.lire = carte.userData.lire = true;
   // le rai de lumière : un cône doré, très léger, et les paillettes qui montent
   const rai = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.26, 1.4, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uA: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'uniform float uA; varying vec2 vUv; void main(){ float a = pow(vUv.y, 1.6) * (.55 + .45 * sin(vUv.x * 40.)) * uA; gl_FragColor = vec4(vec3(1., .82, .5) * a, a); }' }));
@@ -31,14 +31,14 @@ export async function preparerRevelation(c, paquet) {
     maj(dt, camera, lue) {
       if (R.t < 0) return; R.t += dt; const t = R.t;
       paquet.couvercle.rotation.x = -2.1 * entre(t, 0.5, 1.6);
-      const m = entre(t, 1.3, 3.4); objet.position.y = depart + (haut - depart) * m + Math.sin(t * 1.3) * 0.008 * m; objet.rotation.y = t * 0.45; objet.scale.setScalar(0.7 + 0.3 * m);
+      const m = entre(t, 1.3, 3.4); objet.position.y = depart + (haut - depart) * m + Math.sin(t * 1.3) * 0.008 * m; objet.rotation.y = Math.sin(t * 0.45) * 0.6; objet.scale.setScalar(0.7 + 0.3 * m);
       rai.material.uniforms.uA.value = 0.5 * entre(t, 1, 2.2) * (1 - 0.6 * entre(t, 6, 9)); lumiere.intensity = 6 * entre(t, 0.9, 2.2);
       paillettes.material.opacity = 0.9 * entre(t, 1, 2) * (1 - 0.7 * entre(t, 7, 10)); const P = paillettes.geometry.attributes.position; for (let i = 0; i < NP; i++) { let y = P.getY(i) + vit[i] * dt; if (y > 0.7) y = 0; P.setY(i, y); P.setX(i, P.getX(i) + Math.sin(t * 2 + i) * dt * 0.02); } P.needsUpdate = true;
       // la photo à gauche, la carte à droite, dans le repère de la caméra
       if (R.range) { photo.visible = carte.visible = false; return; }
       const k = entre(t, 3, 4.2); photo.visible = carte.visible = k > 0;
       for (const [o, x, y, rz] of [[photo, -0.46, -0.02, 0.08], [carte, 0.47, -0.01, -0.05]]) {
-        const proche = lue === o, cible = new THREE.Vector3(proche ? 0 : x, proche ? 0 : y, proche ? -0.55 : -0.95).applyMatrix4(camera.matrixWorld);
+        const proche = lue === o, haut = o.geometry.parameters.height, cible = new THREE.Vector3(proche ? 0 : x, proche ? 0 : y, proche ? -haut * 1.55 : -0.95).applyMatrix4(camera.matrixWorld);
         o.position.lerp(cible, k < 1 ? 1 : Math.min(1, dt * 6)); if (k < 1) o.position.y -= (1 - k) * 0.5;
         o.quaternion.copy(camera.quaternion); o.rotateZ(proche ? 0 : rz); o.rotateY(proche ? 0 : -x * 0.5); o.scale.setScalar(k);
       }
